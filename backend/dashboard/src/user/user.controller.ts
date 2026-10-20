@@ -25,8 +25,12 @@ export class UserController {
 
   @Post()
   @UsePipes(new ValidationPipe())
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.userService.create(createUserDto);
+  async create(@Body() createUserDto: CreateUserDto) {
+    if (createUserDto.password !== createUserDto.confirmer) {
+      throw new HttpException('Password confirmation does not match', 400);
+    }
+    const user = await this.userService.create({ ...createUserDto, role: 'user' });
+    return { id: user.id, username: user.username, email: user.email, role: user.role };
   }
 
   @Get()

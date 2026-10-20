@@ -28,7 +28,27 @@
 ## Project setup
 
 ```bash
-$ npm install
+$ nvm use
+$ npm ci
+$ cp .env.example .env
+```
+
+The backend requires a running MongoDB instance. Configure `MONGODB_URI`,
+`JWT_SECRET`, `OPENWEATHER_API_KEY`, and optionally `RSS_FEED_URL` in `.env`.
+`PORT` defaults to `8080`.
+
+The dashboard consumes `/weather`, `/system/metrics`, and `/rss`. System
+metrics are measured on demand, while the RSS response is cached for 24 hours.
+
+## Start the backend
+
+```bash
+# development with watch mode
+$ npm run start:dev
+
+# production build and start
+$ npm run build
+$ npm run start:prod
 ```
 
 ## Compile and run the project

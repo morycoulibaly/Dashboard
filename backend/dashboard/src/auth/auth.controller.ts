@@ -8,18 +8,43 @@ import {
   Delete,
   Request,
   UseGuards,
+  UsePipes,
+  ValidationPipe,
   HttpStatus,
   HttpCode,
+  BadRequestException,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CreateAuthDto } from './dto/create-auth.dto';
 import { UpdateAuthDto } from './dto/update-auth.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { LocalAuthGuard } from './guards/local-auth/local-auth.guard';
+import { UsersService } from 'src/user/user.service';
+import { CreateUserDto } from 'src/user/dto/create-user.dto';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly usersService: UsersService,
+  ) {}
+
+  @HttpCode(HttpStatus.CREATED)
+  @UsePipes(new ValidationPipe())
+  @Post('register')
+  async register(@Body() createUserDto: CreateUserDto) {
+    if (createUserDto.password !== createUserDto.confirmer) {
+      throw new BadRequestException('Les mots de passe ne correspondent pas.');
+    }
+
+    const user = await this.usersService.create({ ...createUserDto, role: 'user' });
+    const accessToken = await this.authService.login(user.id);
+
+    return {
+      access_token: accessToken,
+      user: { id: user.id, username: user.username, email: user.email },
+    };
+  }
 
   @HttpCode(HttpStatus.OK)
   @UseGuards(LocalAuthGuard)

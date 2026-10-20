@@ -23,7 +23,7 @@ export class AuthService {
     return { id: user.id };
   }
 
-  login(userId: number) {
+  login(userId: string) {
     const payload: AuthPayload = { sub: userId };
     return this.jwtService.sign(payload);
   }

@@ -7,6 +7,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { WidgetModule } from './widget/widget.module';
 import { WeatherModule } from './weather/weather.module';
+import { SystemModule } from './system/system.module';
+import { RssModule } from './rss/rss.module';
 
 @Module({
   imports: [
@@ -22,8 +24,9 @@ import { WeatherModule } from './weather/weather.module';
     UserModule,
     AuthModule,
     WidgetModule,
-    WidgetModule,
     WeatherModule,
+    SystemModule,
+    RssModule,
   ],
   controllers: [AppController],
   providers: [AppService],
