@@ -15,6 +15,7 @@ import TasksPanel from "../components/tasks/TasksPanel";
 import TaskModal from "../components/tasks/TaskModal";
 import NotesPanel from "../components/notes/NotesPanel";
 import NoteModal from "../components/notes/NoteModal";
+import WidgetBoard from "../components/dashboard/WidgetBoard";
 
 const defaultWeather = {
   city: "Paris",
@@ -57,6 +58,10 @@ export default function DashboardPage({ user, onLogout }) {
   const [notes, setNotes] = useLocalCollection(
     "dynamboard-notes:" + scope,
     readStorage("dynamboard-notes:" + scope, defaultNotes),
+  );
+  const [widgets, setWidgets] = useLocalCollection(
+    "dynamboard-widgets:" + scope,
+    [],
   );
   const [taskForm, setTaskForm] = useState({ title: "", priority: "Normale" });
   const [editingTask, setEditingTask] = useState(null);
@@ -250,12 +255,23 @@ export default function DashboardPage({ user, onLogout }) {
             )}
           </div>
           {view === "overview" && (
-            <ConnectedServices
-              metrics={metrics.data || {}}
-              metricsMessage={metrics.message}
-              feed={feed.data}
-              feedMessage={feed.message}
-            />
+            <>
+              <WidgetBoard
+                widgets={widgets}
+                metrics={metrics.data || {}}
+                feed={feed.data}
+                onAdd={(widget) => setWidgets((items) => [widget, ...items])}
+                onDelete={(id) =>
+                  setWidgets((items) => items.filter((item) => item.id !== id))
+                }
+              />
+              <ConnectedServices
+                metrics={metrics.data || {}}
+                metricsMessage={metrics.message}
+                feed={feed.data}
+                feedMessage={feed.message}
+              />
+            </>
           )}
           <div>{viewContent()}</div>
         </div>
