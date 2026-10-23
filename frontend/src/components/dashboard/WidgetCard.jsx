@@ -85,7 +85,8 @@ function RssContent({ feed }) {
           rel="noreferrer"
           key={item.link || item.title}
         >
-          {item.title}
+          <span className="block truncate">{item.title}</span>
+          <span className="text-[10px] text-emerald-600">{item.source}</span>
         </a>
       ))}
     </div>

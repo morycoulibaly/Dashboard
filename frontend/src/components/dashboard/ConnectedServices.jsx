@@ -91,7 +91,7 @@ export default function ConnectedServices({
                   key={item.link || item.title}
                 >
                   {item.title}
-                  <span className="ml-auto">↗</span>
+                  <span className="ml-auto shrink-0 text-[10px]">{item.source || "↗"}</span>
                 </a>
               ))}
             </div>

@@ -31,6 +31,9 @@ export default function RssPanel({ feed, message }) {
                     }).format(new Date(item.isoDate))
                   : "Article"}
               </span>
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600 md:order-last">
+                {item.source}
+              </span>
               <strong className="text-sm font-semibold text-slate-600 hover:text-emerald-700">
                 {item.title}
               </strong>

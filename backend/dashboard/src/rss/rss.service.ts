@@ -7,7 +7,15 @@ type FeedItem = {
   pubDate?: string;
   isoDate?: string;
   contentSnippet?: string;
+  source?: string;
 };
+
+const FEED_SOURCES = [
+  { title: 'Frandroid', url: 'https://www.frandroid.com/feed' },
+  { title: 'Phonandroid', url: 'https://www.phonandroid.com/feed' },
+  { title: 'Clubic', url: 'https://www.clubic.com/feed/news.rss' },
+  { title: 'Les Numériques', url: 'https://www.lesnumeriques.com/rss.xml' },
+];
 
 @Injectable()
 export class RssService {
@@ -21,17 +29,29 @@ export class RssService {
       return this.cachedFeed;
     }
 
-    const url = process.env.RSS_FEED_URL || 'https://www.lemonde.fr/rss/tag/afrique.xml';
     try {
-      const feed = await this.parser.parseURL(url);
+      const feeds = await Promise.allSettled(
+        FEED_SOURCES.map(async (source) => ({
+          source: source.title,
+          items: (await this.parser.parseURL(source.url)).items,
+        })),
+      );
+      const items = feeds.flatMap((result) =>
+        result.status === 'fulfilled'
+          ? result.value.items.map((item) => ({ ...item, source: result.value.source }))
+          : [],
+      );
+      if (items.length === 0) throw new Error('Aucun flux RSS disponible');
+      items.sort((a, b) => Date.parse(b.isoDate || b.pubDate || '') - Date.parse(a.isoDate || a.pubDate || ''));
       this.cachedFeed = {
-        title: feed.title || 'Actualités',
-        items: feed.items.slice(0, 5).map((item) => ({
+        title: 'Actualités tech',
+        items: items.slice(0, 30).map((item) => ({
           title: item.title,
           link: item.link,
           pubDate: item.pubDate,
           isoDate: item.isoDate,
           contentSnippet: item.contentSnippet,
+          source: item.source,
         })),
         fetchedAt: new Date().toISOString(),
       };
