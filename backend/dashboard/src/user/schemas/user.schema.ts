@@ -17,6 +17,11 @@ export class User {
   @Prop({ enum: ['admin', 'user'], default: 'user' })
   role!: string;
 
+  @Prop({
+    type: [{ id: String, name: String, url: String }],
+  })
+  rssFeeds!: { id: string; name: string; url: string }[];
+
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

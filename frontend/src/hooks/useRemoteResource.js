@@ -9,8 +9,10 @@ export function useRemoteResource({ loader, interval, initialData = null, initia
       const result = await loader();
       setData(result);
       setMessage("Connecté · mis à jour à l’instant");
+      return result;
     } catch {
       setMessage("Service indisponible");
+      return null;
     }
   }, [loader]);
 

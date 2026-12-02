@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuthPage from "./components/auth/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
 import { readStorage } from "./lib/storage";
@@ -11,6 +11,14 @@ export default function App() {
     const token = localStorage.getItem(TOKEN_KEY);
     return token ? { token, user: readStorage(USER_KEY, null) } : null;
   });
+
+  useEffect(() => {
+    function expireSession() {
+      setSession(null);
+    }
+    window.addEventListener("dynamboard:session-expired", expireSession);
+    return () => window.removeEventListener("dynamboard:session-expired", expireSession);
+  }, []);
 
   function authenticate(token, user) {
     localStorage.setItem(TOKEN_KEY, token);

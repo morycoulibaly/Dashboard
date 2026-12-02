@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../services/api";
 import { useLocalCollection } from "../hooks/useLocalCollection";
 import { useRemoteResource } from "../hooks/useRemoteResource";
@@ -51,6 +51,22 @@ const defaultNotes = [
 export default function DashboardPage({ user, onLogout }) {
   const scope = user?.id || user?.email || "guest";
   const [view, setView] = useState("overview");
+  const rssPreferenceKey = "dynamboard-rss-sources:" + scope;
+  const [selectedRssSources, setSelectedRssSources] = useState(() => readStorage(rssPreferenceKey, null));
+  const [rssSourceMessage, setRssSourceMessage] = useState("");
+  const rssSources = useRemoteResource({
+    loader: useCallback(() => api.rssSources(), []),
+    interval: 86400000,
+    initialData: [],
+  });
+  const activeRssSources = useMemo(() =>
+    (selectedRssSources || rssSources.data.map((source) => source.id))
+      .filter((id) => rssSources.data.some((source) => source.id === id)),
+    [selectedRssSources, rssSources.data],
+  );
+  useEffect(() => {
+    if (selectedRssSources) localStorage.setItem(rssPreferenceKey, JSON.stringify(selectedRssSources));
+  }, [rssPreferenceKey, selectedRssSources]);
   const [tasks, setTasks] = useLocalCollection(
     "dynamboard-tasks:" + scope,
     readStorage("dynamboard-tasks:" + scope, defaultTasks),
@@ -75,7 +91,7 @@ export default function DashboardPage({ user, onLogout }) {
     initialData: { cpu: null, memory: null },
   });
   const feed = useRemoteResource({
-    loader: useCallback(() => api.rss(), []),
+    loader: useCallback(() => api.rss(activeRssSources), [activeRssSources]),
     interval: 86400000,
   });
   const pendingTasks = useMemo(
@@ -196,7 +212,47 @@ export default function DashboardPage({ user, onLogout }) {
         />
       );
     if (view === "rss")
-      return <RssPanel feed={feed.data} message={feed.message} />;
+      return (
+        <RssPanel
+          feed={feed.data}
+          message={feed.message}
+          sources={rssSources.data}
+          selectedSources={activeRssSources}
+          onToggleSource={(sourceId) =>
+            setSelectedRssSources((selected) => {
+              const current = selected || rssSources.data.map((source) => source.id);
+              return current.includes(sourceId)
+                ? current.filter((id) => id !== sourceId)
+                : [...current, sourceId];
+            })
+          }
+          sourceMessage={rssSourceMessage}
+          onAddSource={async (payload) => {
+            setRssSourceMessage("Vérification du flux…");
+            try {
+              const updated = await api.addRssSource(payload);
+              await rssSources.reload();
+              setSelectedRssSources((selected) => [...new Set([...(selected || rssSources.data.map((source) => source.id)), updated.at(-1)?.id].filter(Boolean))]);
+              setRssSourceMessage("Flux ajouté. Les articles vont apparaître.");
+              await feed.reload();
+            } catch (error) {
+              setRssSourceMessage(error.message);
+              throw error;
+            }
+          }}
+          onRemoveSource={async (sourceId) => {
+            try {
+              await api.removeRssSource(sourceId);
+              rssSources.reload();
+              setSelectedRssSources((selected) => selected?.filter((id) => id !== sourceId) || null);
+              setRssSourceMessage("Flux supprimé.");
+              feed.reload();
+            } catch (error) {
+              setRssSourceMessage(error.message);
+            }
+          }}
+        />
+      );
     if (view === "system")
       return <SystemPanel metrics={metrics.data} message={metrics.message} />;
     return (

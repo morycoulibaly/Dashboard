@@ -6,6 +6,13 @@ import { User } from './schemas/user.schema';
 import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
+const DEFAULT_RSS_FEEDS = [
+  { id: 'frandroid', name: 'Frandroid', url: 'https://www.frandroid.com/feed' },
+  { id: 'phonandroid', name: 'Phonandroid', url: 'https://www.phonandroid.com/feed' },
+  { id: 'clubic', name: 'Clubic', url: 'https://www.clubic.com/feed/news.rss' },
+  { id: 'lesnumeriques', name: 'Les Numériques', url: 'https://www.lesnumeriques.com/rss.xml' },
+];
+
 @Injectable()
 export class UsersService {
   constructor(@InjectModel(User.name) private userModel: Model<User>) {}
@@ -19,7 +26,7 @@ export class UsersService {
     }
 
     const hashed = await bcrypt.hash(password, 10);
-    const newUser = new this.userModel({ ...user, password: hashed });
+    const newUser = new this.userModel({ ...user, password: hashed, rssFeeds: DEFAULT_RSS_FEEDS });
     return newUser.save();
   }
 
@@ -34,6 +41,20 @@ export class UsersService {
   findOnebyEmail(email: string) {
     const user = this.userModel.findOne({ email });
     return user;
+  }
+
+  async getRssFeeds(userId: string) {
+    const user = await this.userModel.findById(userId).select('rssFeeds').lean();
+    return user?.rssFeeds ?? DEFAULT_RSS_FEEDS;
+  }
+
+  async saveRssFeeds(userId: string, feeds: { id: string; name: string; url: string }[]) {
+    const user = await this.userModel.findByIdAndUpdate(
+      userId,
+      { $set: { rssFeeds: feeds } },
+      { new: true, runValidators: true, projection: { rssFeeds: 1 } },
+    );
+    return user?.rssFeeds || null;
   }
   async update(id: string, updateUser: UpdateUserDto) {
     const updateddUser = this.userModel.findByIdAndUpdate(id, updateUser, {
